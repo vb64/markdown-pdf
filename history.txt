@@ -1,3 +1,8 @@
+??.11.2026 ver.1.15
+-------------------
+
++ The optional argument `no_new_id` in `save` and `save_bytes` control the binary identical of output pdf content for same markdown source.
+
 20.11.2026 ver.1.14
 -------------------
 
