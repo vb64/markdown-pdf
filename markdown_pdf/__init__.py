@@ -157,7 +157,7 @@ class MarkdownPdf:
         doc.close()
         self.temp_files.clean()
 
-    def save_bytes(self, bytesio: io.BytesIO) -> int:
+    def save_bytes(self, bytesio: io.BytesIO, no_new_id: typing.Optional[bool] = False) -> int:
         """Save pdf to file-like object and return byte size of the filled object."""
         doc = self._make_doc()
 
@@ -182,11 +182,14 @@ class MarkdownPdf:
         opts.do_preserve_metadata = 1
         opts.do_use_objstms = 0
         opts.compression_effort = 0
+        opts.dont_regenerate_id = no_new_id
 
         ASSERT_PDF(pdf)
         pdf.m_internal.resynth_required = 0
         JM_embedded_clean(pdf)
-        JM_ensure_identity(pdf)
+
+        if not no_new_id:
+            JM_ensure_identity(pdf)
 
         out = JM_new_output_fileptr(bytesio)
         mupdf.pdf_write_document(pdf, out, opts)
