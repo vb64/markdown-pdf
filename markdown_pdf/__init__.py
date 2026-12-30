@@ -117,17 +117,35 @@ class MarkdownPdf:
 
         return text
 
+    @staticmethod
+    def _place_table_page(story, where, page_bottom):
+        """Avoid committing a table layout that extends past the physical page."""
+        # At some row boundaries MuPDF places several pages of rows at once.
+        # Before draw(), place() can safely retry the same content. Try small
+        # insets in points and keep the original layout if none fits.
+        for inset in (0, 1, 2, 4, 8, 16, 32):
+            if inset >= where.height:
+                break
+            more, filled = story.place(where + (0, 0, 0, -inset))
+            if filled[3] <= page_bottom:
+                return more
+        return story.place(where)[0]
+
     def add_section(self, section: Section, user_css: typing.Optional[str] = None) -> str:
         """Add markdown section to pdf."""
         where = section.rect + section.borders
         html = self.m_d.render(self.apply_plugins(section.text))
         story = fitz.Story(html=html, archive=section.root, user_css=user_css)
+        has_table = '<table' in html
         more = 1
         while more:  # loop outputting the story
             self.page_num += 1
             section.page_count += 1
             device = self.writer.begin_page(section.rect)
-            more, _ = story.place(where)  # layout into allowed rectangle
+            if has_table:
+                more = self._place_table_page(story, where, section.rect.y1)
+            else:
+                more, _ = story.place(where)
             story.element_positions(self._recorder, {"toc": section.toc, "pdfile": self})
             story.draw(device)
             self.writer.end_page()
